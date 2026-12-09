@@ -205,7 +205,7 @@ with tab_officer:
                             [f.to_dict() for f in findings], score, gemini_lang)
                     except Exception as exc:
                         log.warning("Explainer failed: %s", type(exc).__name__)
-                        st.error(t("error_generic"))
+                        st.warning(t("gemini_unavailable"))
         if st.session_state.get("scan_explanation"):
             st.markdown(st.session_state["scan_explanation"])
 
@@ -317,6 +317,8 @@ with tab_citizen:
                     st.session_state["verify_explanation"] = ""
         if st.session_state.get("verify_explanation"):
             st.markdown(st.session_state["verify_explanation"])
+        else:
+            st.caption("ℹ️ " + t("gemini_unavailable"))
         with st.expander(t("verify_details")):
             st.json({k: v for k, v in result.to_dict().items() if v})
 
@@ -344,7 +346,7 @@ with tab_citizen:
                     )
                 except Exception as exc:
                     log.warning("Scam triage failed: %s", type(exc).__name__)
-                    st.error(t("error_generic"))
+                    st.warning(t("scam_needs_gemini"))
 
     rep = st.session_state.get("scam_report")
     if rep:
