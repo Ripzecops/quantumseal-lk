@@ -1,0 +1,10 @@
+[server]
+maxUploadSize = 10        # MB, matches config.MAX_UPLOAD_BYTES
+enableXsrfProtection = true
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#0b5394"

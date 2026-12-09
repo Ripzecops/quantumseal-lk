@@ -1,0 +1,6 @@
+# DEMO sshd_config (sample)
+HostKey /etc/ssh/ssh_host_rsa_key
+HostKey /etc/ssh/ssh_host_ecdsa_key
+KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha1
+HostKeyAlgorithms ssh-rsa,ecdsa-sha2-nistp256
+MACs hmac-sha1,hmac-sha2-256

@@ -1,0 +1,10 @@
+.env
+*.json
+!demo_data/*.json
+data/*.db
+data/*.key
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.DS_Store
