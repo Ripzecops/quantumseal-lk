@@ -1,6 +1,8 @@
 """QuantumSeal LK – Streamlit entry point (three tabs)."""
 from __future__ import annotations
 
+import html
+
 import pandas as pd
 import streamlit as st
 
@@ -55,10 +57,39 @@ with st.sidebar:
 
 # --- Header ----------------------------------------------------------------------------
 
-st.title("🛡️ QuantumSeal LK")
-st.caption(t("app_tagline"))
-if mode != "cloud":
-    st.warning("⚠️ " + t("mode_local"))
+st.markdown(
+    """
+    <style>
+    .block-container {padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1280px;}
+    [data-testid="stHeader"] {background: transparent;}
+    [data-testid="stTab"] p {font-size: 1.12rem !important; font-weight: 600;}
+    [data-testid="stTab"] {padding: 0.5rem 1rem;}
+    .qs-tile {border: 1px solid; border-radius: 10px; padding: 12px 16px; min-height: 96px;}
+    .qs-tile .lbl {font-size: 0.9rem; color: #3c4043;}
+    .qs-tile .val {font-size: 2.2rem; font-weight: 700; line-height: 1.25;}
+    .qs-hero h1 {font-size: 2.3rem; margin: 0; padding: 0; line-height: 1.2;}
+    .qs-hero p {color: #5f6368; margin: 0.15rem 0 0.6rem 0; font-size: 1.02rem;}
+    .qs-chip {display: inline-block; padding: 3px 11px; margin: 0 6px 6px 0; border-radius: 999px;
+              font-size: 0.82rem; font-weight: 600; border: 1px solid;}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+def chip(text: str, colour: str) -> str:
+    """Small status pill. Only used with our own fixed strings (never AI or user text)."""
+    return (f"<span class='qs-chip' style='color:{colour};border-color:{colour}55;"
+            f"background:{colour}12'>{text}</span>")
+
+
+chips = [chip("ML-DSA-65 · NIST FIPS 204", "#0b5394"), chip("Gemini + ADK", "#1a73e8")]
+chips.append(chip(t("mode_cloud") if mode == "cloud" else t("mode_local"),
+                  "#1e8e3e" if mode == "cloud" else "#b06000"))
+st.markdown(
+    f"<div class='qs-hero'><h1>🛡️ QuantumSeal LK</h1><p>{t('app_tagline')}</p>{''.join(chips)}</div>",
+    unsafe_allow_html=True,
+)
 
 VERDICT_STYLE = {  # one colour per verdict, used everywhere
     verify.GENUINE: "#1e8e3e",
@@ -74,9 +105,18 @@ def card(text: str, colour: str) -> None:
     """Coloured banner. Only used with our own fixed strings (never AI or user text)."""
     st.markdown(
         f"<div style='border-left:8px solid {colour};background:{colour}18;padding:14px 18px;"
-        f"border-radius:6px;font-size:1.15rem;font-weight:600;margin:8px 0'>{text}</div>",
+        f"border-radius:8px;font-size:1.4rem;font-weight:700;margin:10px 0'>{text}</div>",
         unsafe_allow_html=True,
     )
+
+
+def nice_time(iso: str | None) -> str:
+    """2026-12-10T15:23:56+00:00 -> 10 Dec 2026, 15:23 UTC (falls back to the raw value)."""
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(iso).strftime("%d %b %Y, %H:%M UTC")
+    except (TypeError, ValueError):
+        return iso or ""
 
 
 def read_upload(upload, limit: int) -> bytes | None:
@@ -164,13 +204,25 @@ with tab_officer:
         findings = scan["findings"]
         score = scanner.readiness_score(findings)
         s1, s2, s3, s4 = st.columns(4)
-        s1.metric(t("score_label"), "–" if score is None else f"{score}/100", help=t("score_help"))
+        score_colour = ("#5f6368" if score is None else "#c5221f" if score < 40
+                        else "#e37400" if score < 70 else "#1e8e3e")
         counts = scanner.summary(findings)["counts"]
-        s2.metric(t("cat_quantum_vulnerable"), counts[scanner.QV])
-        s3.metric(t("cat_classically_weak"), counts[scanner.WEAK])
-        s4.metric(t("cat_quantum_safe"), counts[scanner.SAFE])
-        if score is not None:
-            st.progress(score / 100)
+
+        def tile(col, label: str, value: str, colour: str, tip: str = "") -> None:
+            """Result tile. Only used with our own fixed strings and numbers."""
+            col.markdown(
+                f"<div class='qs-tile' title='{html.escape(tip, quote=True)}' "
+                f"style='border-color:{colour}55;background:{colour}10'>"
+                f"<div class='lbl'>{label}</div><div class='val' style='color:{colour}'>{value}</div></div>",
+                unsafe_allow_html=True,
+            )
+
+        tile(s1, t("score_label"), ("–" if score is None else str(score))
+             + "<span style='font-size:1.05rem;color:#5f6368'> / 100</span>", score_colour, t("score_help"))
+        tile(s2, t("cat_quantum_vulnerable"), str(counts[scanner.QV]), "#e37400")
+        tile(s3, t("cat_classically_weak"), str(counts[scanner.WEAK]), "#c5221f")
+        tile(s4, t("cat_quantum_safe"), str(counts[scanner.SAFE]), "#1e8e3e")
+        st.write("")
 
         st.subheader(t("findings_title"))
         if not findings:
@@ -186,6 +238,12 @@ with tab_officer:
                     t("col_fix"): f.recommendation,
                 } for f in rows]),
                 hide_index=True, width="stretch",
+                column_config={
+                    t("col_category"): st.column_config.TextColumn(width="medium"),
+                    t("col_algorithm"): st.column_config.TextColumn(width="small"),
+                    t("col_where"): st.column_config.TextColumn(width="medium"),
+                    t("col_fix"): st.column_config.TextColumn(width="large"),
+                },
             )
         st.download_button(
             t("cbom_download"),
@@ -195,7 +253,7 @@ with tab_officer:
         )
 
         st.subheader(t("explain_title"))
-        if findings and st.button(t("explain_button"), key="explain_btn"):
+        if findings and st.button(t("explain_button"), key="explain_btn", type="primary"):
             if not gemini_ok:
                 st.info(t("gemini_unavailable"))
             else:
@@ -304,7 +362,7 @@ with tab_citizen:
     if result:
         card(t("verdict_" + result.verdict), VERDICT_STYLE[result.verdict])
         if result.office:
-            st.write(f"**{result.title}** · {result.ref_no}  \n{result.office} · {result.issued_at}")
+            st.write(f"**{result.title}** · {result.ref_no}  \n{result.office} · {nice_time(result.issued_at)}")
         for note in result.notes:
             st.caption(note)
         if "verify_explanation" not in st.session_state and gemini_ok:
