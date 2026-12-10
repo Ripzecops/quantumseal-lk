@@ -18,6 +18,10 @@ Google AI at the core: **Gemini** (via `google-genai`) and the **Agent Developme
 
 ## Architecture
 
+![How QuantumSeal LK works](docs/architecture.png)
+
+*Simplified overview. In the code, all three agents use Gemini; scanning, signing and verification are deterministic and run only when a person clicks a button. Detailed module view:*
+
 ```
 Streamlit UI (3 tabs, EN/සිං/தமி)
    │  buttons = the only way to scan / sign / revoke
