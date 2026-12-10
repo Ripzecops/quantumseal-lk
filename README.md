@@ -1,5 +1,7 @@
 # QuantumSeal LK
 
+[![CI](https://github.com/Ripzecops/quantumseal-lk/actions/workflows/ci.yml/badge.svg)](https://github.com/Ripzecops/quantumseal-lk/actions/workflows/ci.yml)
+
 **Quantum-safe trust for Sri Lankan government documents.**
 DevFest Sri Lanka 2026 "AI Kasthiram" · Track: Government Digitalisation
 
@@ -96,6 +98,18 @@ verdicts never depend on Gemini: if every model is down, the app still scans, si
 ```bash
 pytest -q
 ```
+GitHub Actions runs the tests on every push, then builds the Docker image and checks that
+the app starts (`.github/workflows/ci.yml`).
+
+### Docker
+```bash
+docker build -t quantumseal-lk .
+docker run -p 8080:8080 -e GEMINI_API_KEY=your-key quantumseal-lk
+# open http://localhost:8080
+```
+The image runs as a non-root user and listens on `$PORT` (default 8080), so it can be deployed
+to Cloud Run as is. Secrets are passed as environment variables, never baked into the image.
+Without a mounted volume, `data/` (local key and registry) resets when the container restarts.
 
 ## Status (prototype)
 - Works end to end in **Local PQC mode** (real ML-DSA-65 via OpenSSL). The Cloud KMS path is
